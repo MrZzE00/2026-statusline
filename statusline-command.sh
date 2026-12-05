@@ -10,13 +10,14 @@ input=$(cat)
 # used_percentage à null (début de session, post-/compact) faisait lire le coût
 # à la place du pourcentage de contexte. 0x1f n'est pas un caractère d'espacement :
 # les champs vides sont préservés.
-IFS=$'\x1f' read -r cwd model ctx_pct cost rate5h <<< "$(echo "$input" | jq -r '
+IFS=$'\x1f' read -r cwd model ctx_pct cost rate5h reset5h <<< "$(echo "$input" | jq -r '
   [
     (.workspace.current_dir // .cwd // ""),
     (.model.display_name // ""),
     (if .context_window.used_percentage == null then "" else (.context_window.used_percentage | tostring) end),
     (if .cost.total_cost_usd == null then "" else (.cost.total_cost_usd | tostring) end),
-    (if .rate_limits.five_hour.used_percentage == null then "" else (.rate_limits.five_hour.used_percentage | tostring) end)
+    (if .rate_limits.five_hour.used_percentage == null then "" else (.rate_limits.five_hour.used_percentage | tostring) end),
+    (if .rate_limits.five_hour.resets_at == null then "" else (.rate_limits.five_hour.resets_at | floor | tostring) end)
   ] | join("\u001f")
 ')"
 
@@ -95,7 +96,17 @@ rate_segment=""
 if [ -n "$rate5h" ]; then
   rate_int=$(LC_ALL=C /usr/bin/printf '%.0f' "$rate5h" 2>/dev/null)
   [ -z "$rate_int" ] && rate_int=0
-  rate_segment="${COLOR_RATE}5h:${rate_int}%${RESET}"
+  rate_text="5h:${rate_int}%"
+  # Window renewal time (epoch seconds, shown in local time). Only digits are
+  # accepted before calling date. GNU date uses -d @N, BSD/macOS date uses -r N.
+  case "$reset5h" in
+    ""|*[!0-9]*) ;;
+    *)
+      reset_hm=$(date -d "@$reset5h" +%H:%M 2>/dev/null || date -r "$reset5h" +%H:%M 2>/dev/null)
+      [ -n "$reset_hm" ] && rate_text="${rate_text} @${reset_hm}"
+      ;;
+  esac
+  rate_segment="${COLOR_RATE}${rate_text}${RESET}"
 fi
 
 segments=()

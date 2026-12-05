@@ -10,7 +10,7 @@ input=$(cat)
 # used_percentage à null (début de session, post-/compact) faisait lire le coût
 # à la place du pourcentage de contexte. 0x1f n'est pas un caractère d'espacement :
 # les champs vides sont préservés.
-IFS=$'\x1f' read -r cwd model ctx_pct cost rate5h <<< "$(echo "$input" | jq -r '
+IFS=$'\x1f' read -r cwd model ctx_pct cost rate5h <<< "$(printf '%s' "$input" | jq -r '
   [
     (.workspace.current_dir // .cwd // ""),
     (.model.display_name // ""),
@@ -20,6 +20,10 @@ IFS=$'\x1f' read -r cwd model ctx_pct cost rate5h <<< "$(echo "$input" | jq -r '
   ] | join("\u001f")
 ')"
 
+# Display fields come from untrusted data (directory name, model name, branch):
+# strip control characters so they cannot inject terminal escape sequences.
+model=${model//[[:cntrl:]]/}
+
 # Path: shorten home to ~
 if [ -n "$cwd" ]; then
   home="$HOME"
@@ -28,6 +32,8 @@ else
   short_path="$(pwd)"
   cwd="$short_path"
 fi
+# cwd itself stays untouched for git -C; only the displayed copy is sanitized.
+short_path=${short_path//[[:cntrl:]]/}
 
 # Git branch (empty if not a repo). --no-optional-locks avoids lock contention.
 branch=""
@@ -36,19 +42,20 @@ if git -C "$cwd" --no-optional-locks rev-parse --is-inside-work-tree >/dev/null 
   if [ -z "$branch" ]; then
     branch=$(git -C "$cwd" --no-optional-locks rev-parse --short HEAD 2>/dev/null)
   fi
+  branch=${branch//[[:cntrl:]]/}
 fi
 
 # ANSI colors (dimmed, terminal-friendly)
-COLOR_MODEL="\033[2;36m"   # dim cyan
-COLOR_BRANCH="\033[2;33m"  # dim yellow
-COLOR_PATH="\033[2;32m"    # dim green
-COLOR_SEP="\033[2;37m"     # dim white
-COLOR_CTX_LOW="\033[2;32m"  # dim green  (<50% used)
-COLOR_CTX_MID="\033[2;33m"  # dim yellow (50-79% used)
-COLOR_CTX_HIGH="\033[2;31m" # dim red    (>=80% used)
-COLOR_COST="\033[2;35m"    # dim magenta
-COLOR_RATE="\033[2;34m"    # dim blue
-RESET="\033[0m"
+COLOR_MODEL=$'\033[2;36m'   # dim cyan
+COLOR_BRANCH=$'\033[2;33m'  # dim yellow
+COLOR_PATH=$'\033[2;32m'    # dim green
+COLOR_SEP=$'\033[2;37m'     # dim white
+COLOR_CTX_LOW=$'\033[2;32m'  # dim green  (<50% used)
+COLOR_CTX_MID=$'\033[2;33m'  # dim yellow (50-79% used)
+COLOR_CTX_HIGH=$'\033[2;31m' # dim red    (>=80% used)
+COLOR_COST=$'\033[2;35m'    # dim magenta
+COLOR_RATE=$'\033[2;34m'    # dim blue
+RESET=$'\033[0m'
 
 # Context window usage bar (only when the API has already returned a
 # percentage; null happens at session start and right after /compact).
@@ -131,4 +138,4 @@ for seg in "${segments[@]}"; do
   fi
 done
 
-printf '%b' "$output"
+printf '%s' "$output"

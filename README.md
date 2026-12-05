@@ -75,6 +75,21 @@ Any segment whose data is missing **disappears** rather than showing a zero: at
 the start of a session and right after a `/compact`, the context percentage is
 `null` — a bar at 0% would be a lie.
 
+## Path abbreviation
+
+Off by default. Set `STATUSLINE_PATH_ABBREV=1` to shorten long paths the way
+many shell prompts do: when the displayed path exceeds `STATUSLINE_PATH_MAX_LEN`
+characters (default `40`), every directory but the last is cut to the shortest
+prefix that no sibling directory shares.
+
+```
+~/Documents/workspaces/Perso/yann/opensource/2026-statusline
+~/Doc/w/Pe/y/o/2026-statusline
+```
+
+The variables must be visible to the script, e.g. in the `statusLine` command:
+`"command": "STATUSLINE_PATH_ABBREV=1 ~/.claude/scripts/statusline-command.sh"`.
+
 ## Customising
 
 Almost everything sits near the top of the file:

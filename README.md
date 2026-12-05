@@ -79,7 +79,7 @@ the start of a session and right after a `/compact`, the context percentage is
 
 Almost everything sits near the top of the file:
 
-- **colours**: the `COLOR_*` constants, dimmed ANSI sequences (`\033[2;..m`);
+- **colours**: the `COLOR_*` constants, dimmed ANSI sequences (`$'\033[2;..m'`);
 - **bar thresholds**: the `-lt 50` and `-lt 80` comparisons;
 - **bar width**: `bar_width=10`;
 - **segment order and presence**: the `segments+=(...)` block at the end;

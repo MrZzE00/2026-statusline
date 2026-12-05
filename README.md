@@ -33,10 +33,10 @@ outside a repository).
 1. Grab the script:
 
 ```sh
-mkdir -p ~/.claude
+mkdir -p ~/.claude/scripts
 curl -fsSL https://raw.githubusercontent.com/MrZzE00/2026-statusline/main/statusline-command.sh \
-  -o ~/.claude/statusline-command.sh
-chmod +x ~/.claude/statusline-command.sh
+  -o ~/.claude/scripts/statusline-command.sh
+chmod +x ~/.claude/scripts/statusline-command.sh
 ```
 
 2. Declare it in `~/.claude/settings.json`:
@@ -45,7 +45,7 @@ chmod +x ~/.claude/statusline-command.sh
 {
   "statusLine": {
     "type": "command",
-    "command": "~/.claude/statusline-command.sh"
+    "command": "~/.claude/scripts/statusline-command.sh"
   }
 }
 ```

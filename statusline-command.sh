@@ -23,7 +23,9 @@ IFS=$'\x1f' read -r cwd model ctx_pct cost rate5h <<< "$(echo "$input" | jq -r '
 # Path: shorten home to ~
 if [ -n "$cwd" ]; then
   home="$HOME"
-  short_path="${cwd/#$home/~}"
+  # Tilde held in a variable: bash >= 5.2 expands a literal ~ in the replacement.
+  tilde="~"
+  short_path="${cwd/#$home/$tilde}"
 else
   short_path="$(pwd)"
   cwd="$short_path"

@@ -31,6 +31,55 @@ else
   cwd="$short_path"
 fi
 
+# Optional path abbreviation, off by default (STATUSLINE_PATH_ABBREV=1 enables it).
+# When the displayed path is longer than STATUSLINE_PATH_MAX_LEN, every directory
+# but the last is cut to its shortest prefix that no sibling directory shares:
+# ~/Documents/workspaces/Perso/yann -> ~/Doc/w/Pe/y
+abbreviate_path() {
+  local path="$1" parent rest part out="" i n prefix sib min taken
+  case "$path" in
+    "~"/*) parent="$HOME"; rest="${path#\~/}"; out="~" ;;
+    /*)    parent=""; rest="${path#/}" ;;
+    *)     printf '%s' "$path"; return ;;
+  esac
+  local parts
+  IFS='/' read -r -a parts <<< "$rest"
+  local last=$(( ${#parts[@]} - 1 ))
+  for (( i = 0; i <= last; i++ )); do
+    part="${parts[$i]}"
+    if [ "$i" -lt "$last" ] && [ -d "$parent/$part" ] && [ -n "$part" ]; then
+      min=1
+      case "$part" in .*) min=2 ;; esac
+      n="$min"
+      while [ "$n" -lt "${#part}" ]; do
+        prefix="${part:0:$n}"
+        taken=0
+        for sib in "$parent"/*/ "$parent"/.[!.]*/; do
+          [ -d "$sib" ] || continue
+          sib="${sib%/}"; sib="${sib##*/}"
+          [ "$sib" = "$part" ] && continue
+          case "$sib" in "$prefix"*) taken=1; break ;; esac
+        done
+        [ "$taken" -eq 0 ] && break
+        n=$(( n + 1 ))
+      done
+      out="$out/${part:0:$n}"
+    else
+      out="$out/$part"
+    fi
+    parent="$parent/$part"
+  done
+  printf '%s' "$out"
+}
+
+if [ "${STATUSLINE_PATH_ABBREV:-0}" = "1" ]; then
+  path_max="${STATUSLINE_PATH_MAX_LEN:-40}"
+  case "$path_max" in ""|*[!0-9]*) path_max=40 ;; esac
+  if [ "${#short_path}" -gt "$path_max" ]; then
+    short_path=$(abbreviate_path "$short_path")
+  fi
+fi
+
 # Git branch (empty if not a repo). --no-optional-locks avoids lock contention.
 branch=""
 if git -C "$cwd" --no-optional-locks rev-parse --is-inside-work-tree >/dev/null 2>&1; then
